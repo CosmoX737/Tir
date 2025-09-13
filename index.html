@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Мобильный Тир</title>
+    <style>
+        :root {
+            --primary: #ff3e7f;
+            --secondary: #4361ee;
+            --accent: #2ec4b6;
+            --dark: #1a1a2e;
+            --light: #f8f9fa;
+            --success: #06d6a0;
+            --warning: #ffd166;
+            --danger: #ef476f;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: var(--light);
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+        
+        .container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            background: rgba(26, 26, 46, 0.8);
+            border-radius: 12px;
+            margin-bottom: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .stats {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+        
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 6px 10px;
+            background: rgba(67, 97, 238, 0.2);
+            border-radius: 8px;
+            min-width: 60px;
+        }
+        
+        .stat-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        
+        .stat-label {
+            font-size: 10px;
+            opacity: 0.8;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            gap: 10px;
+        }
+        
+        .game-area {
+            position: relative;
+            flex: 1;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect fill="%231a1a2e" width="100" height="100"/><path fill="%2324243e" d="M0 0L100 100M100 0L0 100"/></svg>');
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: crosshair;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            touch-action: none;
+        }
+        
+        .scope {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border: 2px solid var(--primary);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 100;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 10px var(--primary);
+            display: none;
+        }
+        
+        .scope::before, .scope::after {
+            content: '';
+            position: absolute;
+            background: var(--primary);
+        }
+        
+        .scope::before {
+            width: 2px;
+            height: 16px;
+            top: 12px;
+            left: 19px;
+        }
+        
+        .scope::after {
+            width: 16px;
+            height: 2px;
+            top: 19px;
+            left: 12px;
+        }
+        
+        .target {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--danger) 40%, #990000 60%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 0 10px rgba(239, 71, 111, 0.7);
+            transition: transform 0.1s;
+            z-index: 10;
+        }
+        
+        .target.hit {
+            transform: scale(1.5);
+            opacity: 0;
+            transition: all 0.3s;
+        }
+        
+        .target::before {
+            content: '';
+            position: absolute;
+            width: 70%;
+            height: 70%;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffcccc 10%, var(--danger) 40%);
+        }
+        
+        .target::after {
+            content: '';
+            position: absolute;
+            width: 40%;
+            height: 40%;
+            border-radius: 50%;
+            background: #ff6666;
+        }
+        
+        .weapon-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(26, 26, 46, 0.8);
+            border-radius: 12px;
+            padding: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .weapon-image {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(45deg, #2a2a4a, #0f0c29);
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 32px;
+            border: 2px solid var(--secondary);
+            box-shadow: 0 0 12px rgba(67, 97, 238, 0.4);
+            transition: all 0.1s;
+        }
+        
+        .weapon-image.shooting {
+            transform: translateY(5px) scale(0.95);
+            box-shadow: 0 0 20px var(--primary);
+        }
+        
+        .weapon-info {
+            flex: 1;
+        }
+        
+        .weapon-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+        
+        .weapon-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 5px;
+            font-size: 12px;
+        }
+        
+        .weapon-stat {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .bullet {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: var(--warning);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 90;
+            box-shadow: 0 0 8px var(--warning);
+            animation: bulletFly 0.3s linear forwards;
+        }
+        
+        @keyframes bulletFly {
+            from {
+                transform: scale(1);
+                opacity: 1;
+            }
+            to {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+        }
+        
+        .bottom-panel {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .panel {
+            background: rgba(26, 26, 46, 0.8);
+            border-radius: 12px;
+            padding: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            flex: 1;
+            overflow-y: auto;
+            max-height: 200px;
+        }
+        
+        .panel-title {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .tab-container {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 10px;
+            background: rgba(26, 26, 46, 0.5);
+            border-radius: 8px;
+            padding: 4px;
+        }
+        
+        .tab {
+            padding: 6px 10px;
+            background: transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            flex: 1;
+            text-align: center;
+            transition: all 0.3s;
+            font-size: 12px;
+        }
+        
+        .tab.active {
+            background: var(--secondary);
+            box-shadow: 0 0 8px rgba(67, 97, 238, 0.5);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .skin-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        
+        .skin-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            padding: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 11px;
+        }
+        
+        .skin-item:hover {
+            transform: scale(1.05);
+            background: rgba(67, 97, 238, 0.2);
+        }
+        
+        .skin-item.equipped {
+            border: 2px solid var(--accent);
+            box-shadow: 0 0 10px rgba(46, 196, 182, 0.5);
+        }
+        
+        .skin-icon {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+        
+        .skin-name {
+            margin-bottom: 4px;
+        }
+        
+        .skin-price {
+            color: var(--accent);
+            font-size: 10px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            border: none;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 12px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(255, 62, 127, 0.4);
+        }
+        
+        .btn:disabled {
+            background: rgba(255, 255, 255, 0.1);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .bullet-hole {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: fade 1s forwards;
+            z-index: 5;
+        }
+        
+        @keyframes fade {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        
+        .hit-effect {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            pointer-events: none;
+            animation: hit 0.5s forwards;
+            z-index: 20;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,0,0,0) 70%);
+        }
+        
+        @keyframes hit {
+            0% { transform: scale(0); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        
+        .notification {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(26, 26, 46, 0.9);
+            padding: 12px;
+            border-radius: 8px;
+            transform: translateX(100%);
+            transition: transform 0.3s;
+            backdrop-filter: blur(10px);
+            border-left: 4px solid var(--primary);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            max-width: 80%;
+            font-size: 14px;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .mobile-controls {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: rgba(26, 26, 46, 0.7);
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 50;
+        }
+        
+        .control-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 24px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            touch-action: manipulation;
+        }
+        
+        .shoot-btn {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--danger), #ff3e7f);
+            font-size: 28px;
+        }
+        
+        /* Адаптация для разных размеров экранов */
+        @media (max-height: 700px) {
+            .panel {
+                max-height: 150px;
+            }
+            
+            .weapon-image {
+                width: 50px;
+                height: 50px;
+                font-size: 24px;
+            }
+            
+            .control-btn {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+            
+            .shoot-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 24px;
+            }
+        }
+        
+        @media (max-width: 400px) {
+            .stat-item {
+                min-width: 50px;
+                padding: 4px 6px;
+            }
+            
+            .stat-value {
+                font-size: 14px;
+            }
+            
+            .skin-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        /* Стили для полигона */
+        .shooting-range {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 40%;
+            background: linear-gradient(to top, #2d2d42, #1c1c2e);
+            border-top: 3px solid #444;
+            z-index: 1;
+        }
+        
+        .obstacle {
+            position: absolute;
+            background: #553311;
+            border: 2px solid #331100;
+        }
+        
+        .barrel {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #aa5500;
+            bottom: 20%;
+            left: 20%;
+        }
+        
+        .wall {
+            width: 20px;
+            height: 100px;
+            bottom: 0;
+            right: 30%;
+        }
+        
+        .platform {
+            width: 80px;
+            height: 15px;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <span>🎯</span>
+                <span>Мобильный Тир</span>
+            </div>
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="score">0</div>
+                    <div class="stat-label">Очки</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="gold">500</div>
+                    <div class="stat-label">Золото</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="accuracy">0%</div>
+                    <div class="stat-label">Точность</div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="main-content">
+            <div class="game-area" id="gameArea">
+                <div class="scope" id="scope"></div>
+                <div class="shooting-range">
+                    <div class="obstacle barrel"></div>
+                    <div class="obstacle wall"></div>
+                    <div class="obstacle platform"></div>
+                </div>
+                <!-- Мишени будут генерироваться здесь -->
+            </div>
+            
+            <div class="weapon-container">
+                <div class="weapon-image" id="weaponImage">🔫</div>
+                <div class="weapon-info">
+                    <div class="weapon-name" id="weaponName">Пистолет "Стрелок"</div>
+                    <div class="weapon-stats">
+                        <div class="weapon-stat">💥 Урон: <span id="weaponDamage">10</span></div>
+                        <div class="weapon-stat">⚡ Скорость: <span id="weaponSpeed">1.0x</span></div>
+                        <div class="weapon-stat">🎯 Точность: <span id="weaponAccuracy">+0%</span></div>
+                        <div class="weapon-stat">💰 Бонус: <span id="weaponBonus">+0%</span></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bottom-panel">
+                <div class="panel">
+                    <div class="panel-title">🎮 Управление</div>
+                    <div style="font-size: 12px; opacity: 0.8;">
+                        Стреляйте по мишеням, чтобы зарабатывать очки и золото. Открывайте кейсы и улучшайте оружие!
+                    </div>
+                    <button class="btn" id="startBtn" style="margin-top: 10px; width: 100%;">Начать игру</button>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-title">🔫 Скины</div>
+                    <div class="skin-grid">
+                        <div class="skin-item equipped">
+                            <div class="skin-icon">🔫</div>
+                            <div class="skin-name">Стандарт</div>
+                            <div class="skin-price">Бесплатно</div>
+                        </div>
+                        <div class="skin-item">
+                            <div class="skin-icon">🔫</div>
+                            <div class="skin-name">Золотой</div>
+                            <div class="skin-price">200</div>
+                        </div>
+                        <div class="skin-item">
+                            <div class="skin-icon">🔫</div>
+                            <div class="skin-name">Неоновый</div>
+                            <div class="skin-price">350</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mobile-controls">
+        <div class="control-btn" id="menuBtn">≡</div>
+        <div class="control-btn shoot-btn" id="shootBtn">🔫</div>
+        <div class="control-btn" id="reloadBtn">↻</div>
+    </div>
+    
+    <div class="notification" id="notification">
+        <div id="notificationText"></div>
+    </div>
+
+    <script>
+        // Игровые переменные
+        let score = 0;
+        let gold = 500;
+        let level = 1;
+        let hits = 0;
+        let misses = 0;
+        let accuracy = 0;
+        let gameActive = false;
+        let weapon = {
+            name: "Пистолет 'Стрелок'",
+            damage: 10,
+            speed: 1.0,
+            accuracy: 0,
+            bonus: 0,
+            skin: "default",
+            skinIcon: "🔫"
+        };
+        
+        // Элементы DOM
+        const gameArea = document.getElementById('gameArea');
+        const scope = document.getElementById('scope');
+        const scoreElement = document.getElementById('score');
+        const goldElement = document.getElementById('gold');
+        const accuracyElement = document.getElementById('accuracy');
+        const notification = document.getElementById('notification');
+        const notificationText = document.getElementById('notificationText');
+        const weaponImage = document.getElementById('weaponImage');
+        const weaponName = document.getElementById('weaponName');
+        const weaponDamage = document.getElementById('weaponDamage');
+        const weaponSpeed = document.getElementById('weaponSpeed');
+        const weaponAccuracy = document.getElementById('weaponAccuracy');
+        const weaponBonus = document.getElementById('weaponBonus');
+        const startBtn = document.getElementById('startBtn');
+        const shootBtn = document.getElementById('shootBtn');
+        const menuBtn = document.getElementById('menuBtn');
+        const reloadBtn = document.getElementById('reloadBtn');
+        
+        // Инициализация игры
+        function initGame() {
+            updateUI();
+            setupEventListeners();
+            
+            // Адаптация под мобильные устройства
+            if ('ontouchstart' in window) {
+                gameArea.addEventListener('touchstart', handleShoot);
+                gameArea.addEventListener('touchmove', handleTouchMove);
+                gameArea.addEventListener('touchend', handleTouchEnd);
+                
+                // Показываем кнопку выстрела на мобильных
+                shootBtn.style.display = 'flex';
+                menuBtn.style.display = 'flex';
+                reloadBtn.style.display = 'flex';
+                
+                // Скрываем прицел на мобильных
+                scope.style.display = 'none';
+            } else {
+                // Для десктопов
+                gameArea.addEventListener('mousemove', handleMouseMove);
+                gameArea.addEventListener('click', handleShoot);
+                
+                // Показываем прицел
+                scope.style.display = 'block';
+            }
+            
+            showNotification('Добро пожаловать в мобильный тир! Нажмите "Начать игру"');
+        }
+        
+        // Запуск игры
+        function startGame() {
+            if (!gameActive) {
+                gameActive = true;
+                startBtn.textContent = 'Пауза';
+                startTargetGeneration();
+                showNotification('Игра началась! Стреляйте по мишеням!');
+            } else {
+                gameActive = false;
+                startBtn.textContent = 'Продолжить';
+                showNotification('Игра на паузе');
+            }
+        }
+        
+        // Запуск генерации мишеней
+        function startTargetGeneration() {
+            if (!gameActive) return;
+            
+            createTarget();
+            
+            // Случайный интервал между появлением мишеней
+            const interval = 1000 + Math.random() * 1000;
+            setTimeout(startTargetGeneration, interval);
+        }
+        
+        // Создание мишени
+        function createTarget() {
+            if (!gameActive) return;
+            
+            const target = document.createElement('div');
+            target.className = 'target';
+            
+            const size = Math.random() * 30 + 30;
+            target.style.width = `${size}px`;
+            target.style.height = `${size}px`;
+            
+            // Позиционируем мишени в области полигона
+            const range = gameArea.querySelector('.shooting-range');
+            const rangeRect = range.getBoundingClientRect();
+            const gameRect = gameArea.getBoundingClientRect();
+            
+            const maxX = rangeRect.width - size;
+            const maxY = rangeRect.height - size;
+            
+            const x = Math.random() * maxX;
+            const y = rangeRect.top - gameRect.top + Math.random() * maxY;
+            
+            target.style.left = `${x}px`;
+            target.style.top = `${y}px`;
+            
+            // Разное количество очков за мишень в зависимости от размера
+            const points = Math.floor(100 / (size / 30)) * (1 + weapon.bonus/100);
+            target.dataset.points = points;
+            
+            gameArea.appendChild(target);
+            
+            // Удаление мишени через время
+            setTimeout(() => {
+                if (target.parentNode) {
+                    target.remove();
+                    recordMiss();
+                }
+            }, 2000);
+        }
+        
+        // Обработка выстрела
+        function handleShoot(e) {
+            if (!gameActive) return;
+            
+            // Определяем позицию выстрела
+            let x, y;
+            
+            if (e.type === 'click') {
+                // Для клика мышью
+                x = e.offsetX;
+                y = e.offsetY;
+            } else if (e.type === 'touchstart') {
+                // Для касания
+                e.preventDefault();
+                const touch = e.touches[0];
+                const rect = gameArea.getBoundingClientRect();
+                x = touch.clientX - rect.left;
+                y = touch.clientY - rect.top;
+            }
+            
+            // Анимация выстрела из оружия
+            animateWeaponShot();
+            
+            // Создаем эффект пули
+            createBullet(x, y);
+            
+            // Проверяем, попали ли мы в мишень
+            const targets = document.querySelectorAll('.target');
+            let hit = false;
+            
+            targets.forEach(target => {
+                const rect = target.getBoundingClientRect();
+                const gameRect = gameArea.getBoundingClientRect();
+                
+                const targetX = rect.left - gameRect.left + rect.width/2;
+                const targetY = rect.top - gameRect.top + rect.height/2;
+                
+                // Проверяем расстояние до центра мишени
+                const distance = Math.sqrt(Math.pow(x - targetX, 2) + Math.pow(y - targetY, 2));
+                
+                if (distance < rect.width/2) {
+                    handleTargetHit(target);
+                    hit = true;
+                }
+            });
+            
+            if (!hit) {
+                recordMiss();
+                
+                // След от пули при промахе
+                const bulletHole = document.createElement('div');
+                bulletHole.className = 'bullet-hole';
+                bulletHole.style.left = `${x - 3}px`;
+                bulletHole.style.top = `${y - 3}px`;
+                gameArea.appendChild(bulletHole);
+                
+                setTimeout(() => {
+                    bulletHole.remove();
+                }, 1000);
+            }
+        }
+        
+        // Анимация выстрела из оружия
+        function animateWeaponShot() {
+            weaponImage.classList.add('shooting');
+            
+            setTimeout(() => {
+                weaponImage.classList.remove('shooting');
+            }, 100);
+        }
+        
+        // Создание эффекта пули
+        function createBullet(x, y) {
+            const bullet = document.createElement('div');
+            bullet.className = 'bullet';
+            
+            // Позиционируем пулю у дула оружия
+            const weaponRect = weaponImage.getBoundingClientRect();
+            const gameRect = gameArea.getBoundingClientRect();
+            
+            const startX = weaponRect.right - gameRect.left;
+            const startY = weaponRect.top - gameRect.top + weaponRect.height/2;
+            
+            bullet.style.left = `${startX}px`;
+            bullet.style.top = `${startY}px`;
+            
+            gameArea.appendChild(bullet);
+            
+            // Анимация полета пули
+            setTimeout(() => {
+                bullet.style.left = `${x}px`;
+                bullet.style.top = `${y}px`;
+            }, 10);
+            
+            setTimeout(() => {
+                bullet.remove();
+            }, 300);
+        }
+        
+        // Обработка попадания по мишени
+        function handleTargetHit(target) {
+            const points = parseInt(target.dataset.points);
+            score += points;
+            gold += points / 10;
+            hits++;
+            updateAccuracy();
+            
+            // Эффект попадания
+            const rect = target.getBoundingClientRect();
+            const gameRect = gameArea.getBoundingClientRect();
+            
+            const hitEffect = document.createElement('div');
+            hitEffect.className = 'hit-effect';
+            hitEffect.style.left = `${rect.left - gameRect.left + rect.width/2}px`;
+            hitEffect.style.top = `${rect.top - gameRect.top + rect.height/2}px`;
+            gameArea.appendChild(hitEffect);
+            
+            setTimeout(() => {
+                hitEffect.remove();
+            }, 500);
+            
+            target.classList.add('hit');
+            setTimeout(() => {
+                target.remove();
+            }, 300);
+            
+            updateUI();
+        }
+        
+        // Запись промаха
+        function recordMiss() {
+            misses++;
+            updateAccuracy();
+        }
+        
+        // Обновление точности
+        function updateAccuracy() {
+            const totalShots = hits + misses;
+            accuracy = totalShots > 0 ? (hits / totalShots) * 100 : 0;
+            accuracyElement.textContent = `${accuracy.toFixed(1)}%`;
+        }
+        
+        // Показать уведомление
+        function showNotification(text) {
+            notificationText.textContent = text;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Обновление интерфейса
+        function updateUI() {
+            scoreElement.textContent = score;
+            goldElement.textContent = Math.floor(gold);
+            
+            // Обновление информации об оружии
+            weaponName.textContent = weapon.name;
+            weaponDamage.textContent = weapon.damage;
+            weaponSpeed.textContent = weapon.speed.toFixed(1) + 'x';
+            weaponAccuracy.textContent = '+' + weapon.accuracy + '%';
+            weaponBonus.textContent = '+' + weapon.bonus + '%';
+            
+            // Обновление изображения оружия в соответствии со скином
+            weaponImage.textContent = weapon.skinIcon;
+        }
+        
+        // Обработка движения мыши
+        function handleMouseMove(e) {
+            scope.style.left = `${e.offsetX}px`;
+            scope.style.top = `${e.offsetY}px`;
+        }
+        
+        // Обработка движения touch
+        function handleTouchMove(e) {
+            e.preventDefault();
+            if (e.touches.length > 0) {
+                const touch = e.touches[0];
+                const rect = gameArea.getBoundingClientRect();
+                const x = touch.clientX - rect.left;
+                const y = touch.clientY - rect.top;
+                
+                // Можно добавить движение прицела, если нужно
+            }
+        }
+        
+        function handleTouchEnd(e) {
+            e.preventDefault();
+        }
+        
+        // Настройка обработчиков событий
+        function setupEventListeners() {
+            startBtn.addEventListener('click', startGame);
+            shootBtn.addEventListener('click', (e) => {
+                // Для мобильных - выстрел в центр экрана
+                if ('ontouchstart' in window) {
+                    const rect = gameArea.getBoundingClientRect();
+                    const x = rect.width / 2;
+                    const y = rect.height / 2;
+                    
+                    // Создаем fake event
+                    const fakeEvent = {
+                        type: 'touchstart',
+                        touches: [{ clientX: rect.left + x, clientY: rect.top + y }],
+                        preventDefault: () => {}
+                    };
+                    
+                    handleShoot(fakeEvent);
+                }
+            });
+            
+            // Выбор скинов
+            document.querySelectorAll('.skin-item').forEach(skin => {
+                skin.addEventListener('click', () => {
+                    if (!skin.classList.contains('equipped')) {
+                        const skinName = skin.querySelector('.skin-name').textContent;
+                        const skinPrice = parseInt(skin.querySelector('.skin-price').textContent);
+                        
+                        if (gold >= skinPrice) {
+                            gold -= skinPrice;
+                            
+                            document.querySelectorAll('.skin-item').forEach(s => s.classList.remove('equipped'));
+                            skin.classList.add('equipped');
+                            
+                            // Изменение внешнего вида оружия
+                            weapon.skin = skinName;
+                            weapon.skinIcon = skin.querySelector('.skin-icon').textContent;
+                            
+                            showNotification(`Скин "${skinName}" приобретен и экипирован!`);
+                            updateUI();
+                        } else {
+                            showNotification('Недостаточно золота для покупки этого скина!');
+                        }
+                    }
+                });
+            });
+            
+            // Кнопка перезарядки
+            reloadBtn.addEventListener('click', () => {
+                showNotification('Перезарядка...');
+                // Здесь может быть логика перезарядки
+            });
+            
+            // Кнопка меню
+            menuBtn.addEventListener('click', () => {
+                showNotification('Меню игры');
+                // Здесь может быть открытие меню
+            });
+        }
+        
+        // Запуск игры при загрузке
+        window.onload = initGame;
+    </script>
+</body>
+</html>
